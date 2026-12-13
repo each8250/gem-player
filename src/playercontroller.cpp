@@ -704,7 +704,13 @@ void PlayerController::handleEvent(const mpv_event &event)
                 qWarning().noquote() << "libmpv: playback error:" << message;
             });
         } else if (reason == MPV_END_FILE_REASON_EOF) {
-            queueStateUpdate([this] { resetPlaybackState(); });
+            // At EOF: just stop playback at the end, do NOT show a menu.
+            // If there's a next item in the playlist and auto-advance is desired,
+            // the caller (QML) can play it explicitly; here we simply reset state.
+            queueStateUpdate([this] {
+                resetPlaybackState();
+                // Do NOT set error message; just stop at end of file.
+            });
         }
         // STOP / QUIT / REDIRECT are part of a normal file switch and are
         // followed by FILE_LOADED for the next item, so keep the state.

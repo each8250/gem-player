@@ -112,6 +112,9 @@ Window {
             showChrome();
             showOsd(id < 0 ? qsTr("Субтитры выключены")
                            : qsTr("Субтитры: ") + menuLabelFor(id));
+        } else if (openMenuKind === "settings") {
+            showOsd(qsTr("Настройки — в разработке"));
+            closeMenu();
         }
         closeMenu();
     }
@@ -127,6 +130,16 @@ Window {
             });
         }
         openMenu("speed", speedSelector, items, 120);
+    }
+
+    function showTracksMenu() {
+        root.openMenuKind = "tracks";
+        root.showChrome();
+    }
+
+    function showSettingsMenu() {
+        root.openMenuKind = "settings";
+        root.showChrome();
     }
 
     function showAudioMenu() {
@@ -578,6 +591,11 @@ Window {
                 anchors.verticalCenter: parent.verticalCenter
                 label: qsTr("Открыть файл")
                 onClicked: openDialog.open()
+                visible: !Player.hasMedia
+                width: Player.hasMedia ? 0 : implicitWidth
+                opacity: Player.hasMedia ? 0.0 : 1.0
+                Behavior on width { NumberAnimation { duration: 200; easing.type: Easing.OutCubic } }
+                Behavior on opacity { NumberAnimation { duration: 200; easing.type: Easing.OutCubic } }
             }
 
             PlayPauseButton {
@@ -629,9 +647,72 @@ Window {
                 onClicked: root.showSpeedMenu()
             }
 
-            TrackSelector {
-                id: audioSelector
+            // Combined track button (subtitle/audio menu).
+            ToolButton {
+                id: trackButton
                 anchors.left: speedSelector.right
+                anchors.leftMargin: 8
+                anchors.verticalCenter: parent.verticalCenter
+                icon: Player.activeSubtitleId >= 0 ? "cc" : "cc+"
+                enabled: Player.hasMedia
+                onClicked: root.openMenuKind === "tracks" ? root.closeMenu() : root.showTracksMenu()
+            }
+
+            // Tracks menu – sub + audio.
+            MouseArea {
+                id: tracksMenuArea
+                anchors.fill: parent
+                visible: root.openMenuKind === "tracks"
+                onPressed: {
+                    root.closeMenu();
+                    root.showChrome();
+                }
+            }
+
+            MenuOverlay {
+                id: tracksMenu
+                items: [
+                    // Subtitle section
+                    {label: qsTr("Субтитры"), disabled: true},
+                    {label: qsTr("—")},
+                    {label: qsTr("Выключить"),
+                     id: "sub-off",
+                     selected: Player.activeSubtitleId < 0,
+                     onActivated: Player.setSubtitleTrack(-1)},
+                    ...(Player.subtitleTracks.length > 0
+                         ? Player.subtitleTracks.map(function(t) {
+                             return {
+                                 label: t.label + (t.external ? qsTr(" (внешние)") : ""),
+                                 id: t.id,
+                                 selected: t.id === Player.activeSubtitleId,
+                                 onActivated: Player.setSubtitleTrack
+                             };
+                         }) : [])
+                    // Audio section
+                    {label: qsTr("Аудиодорожек нет"), disabled: true},
+                    {label: qsTr("—")},
+                    ...(Player.audioTracks.length > 0
+                         ? Player.audioTracks.map(function(t) {
+                             return {
+                                 label: t.label,
+                                 id: t.id,
+                                 selected: t.id === Player.activeAudioId,
+                                 onActivated: Player.setAudioTrack
+                             };
+                         }) : [])
+                ]
+                onActivated: (id) => {
+                    if (id === "sub-off") {
+                        Player.setSubtitleTrack(-1);
+                    } else if (id !== undefined) {
+                        Player.setSubtitleTrack(id);
+                    }
+                    root.closeMenu();
+                }
+            }
+
+            ToolButton {
+                id: playlistButton
                 anchors.leftMargin: 8
                 anchors.verticalCenter: parent.verticalCenter
                 prefix: "AUD"
@@ -668,46 +749,22 @@ Window {
 
             ToolButton {
                 id: playlistButton
-                anchors.left: subtitleButton.right
-                anchors.leftMargin: 8
+                anchors.right: parent.right
+                anchors.rightMargin: 24
                 anchors.verticalCenter: parent.verticalCenter
                 icon: "list"
                 highlighted: root.playlistVisible
                 onClicked: root.togglePlaylist()
             }
 
-            Column {
-                anchors.left: playlistButton.right
-                anchors.leftMargin: 16
+            ToolButton {
+                id: settingsButton
+                anchors.right: playlistButton.left
+                anchors.rightMargin: 8
                 anchors.verticalCenter: parent.verticalCenter
-                width: Math.max(0, parent.width - x)
-                visible: width > 130
-                spacing: 3
-
-                Text {
-                    width: parent.width
-                    text: Player.mediaTitle.length > 0
-                          ? Player.mediaTitle
-                          : (Player.hasMedia ? qsTr("Без названия")
-                                             : qsTr("Файл не выбран"))
-                    color: "#E8EDF4"
-                    font.family: "Segoe UI"
-                    font.pixelSize: 14
-                    font.weight: Font.Medium
-                    elide: Text.ElideRight
-                }
-
-                Text {
-                    width: parent.width
-                    text: Player.hasMedia
-                          ? (Player.isPlaying ? qsTr("Воспроизведение")
-                                              : qsTr("Пауза"))
-                          : qsTr("Перетащите файл в окно или нажмите «Открыть файл»")
-                    color: "#8B96A5"
-                    font.family: "Segoe UI"
-                    font.pixelSize: 12
-                    elide: Text.ElideRight
-                }
+                icon: "settings"
+                enabled: Player.hasMedia
+                onClicked: root.showSettingsMenu()
             }
         }
     }
