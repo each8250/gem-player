@@ -1,3 +1,8 @@
+## Screenshots
+
+![GemPlayer screenshot 1](hty1.png)
+![GemPlayer screenshot 2](hty2.png)
+
 # GemPlayer
 
 Minimal cross-platform desktop media player built with **C++20**, **Qt 6 Quick/QML**
