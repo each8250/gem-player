@@ -1,0 +1,10 @@
+﻿build/
+out/
+cmake-build-*/
+*.log
+*.tmp
+*.bak
+*.swp
+*~
+.DS_Store
+Thumbs.db
