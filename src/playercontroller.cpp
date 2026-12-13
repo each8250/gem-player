@@ -539,11 +539,20 @@ PlayerController::PlayerController(QObject *parent)
     , m_activeSubtitleId(-1)
     , m_currentIndex(-1)
 {
+    // QSettings needs organization / application name to locate the registry / INI file.
+    // The names are already set in main() before this controller is created,
+    // but we initialise here so the controller can be used stand‑alone as well.
+    m_settings.setOrganizationName(QStringLiteral("GemPlayer"));
+    m_settings.setApplicationName(QStringLiteral("GemPlayer"));
+
     if (!m_core.isValid()) {
         m_errorMessage = QString::fromStdString(m_core.creationError());
         qCritical().noquote() << "libmpv initialisation failed:" << m_errorMessage;
         return;
     }
+
+    // Load previously saved settings (volume, mute, speed, playlist, position).
+    loadSettings();
 
     // Observe the properties the UI is bound to. Events are delivered on the
     // dedicated event thread below and marshalled to the GUI thread.
@@ -569,6 +578,9 @@ PlayerController::PlayerController(QObject *parent)
 
 PlayerController::~PlayerController()
 {
+    // Save settings before shutting down the event thread.
+    flushSettings();
+
     m_running.store(false, std::memory_order_release);
     if (m_core.isValid())
         mpv_wakeup(m_core.handle());
@@ -962,9 +974,76 @@ void PlayerController::setCurrentIndex(int index)
 }
 
 
-void PlayerController::loadFile(const QUrl &url)
+void PlayerController::loadSettings()
 {
-    playPath(localPathFromUrl(url));
+    // Volume: 0..100, default 100
+    double vol = m_settings.value("volume/value", 100.0).toDouble();
+    vol = qBound(0.0, vol, 100.0);
+    setVolume(vol);
+
+    // Mute: boolean, default false
+    bool muted = m_settings.value("volume/muted", false).toBool();
+    setMuted(muted);
+
+    // Speed: 0.1..64, default 1.0
+    double spd = m_settings.value("speed/value", 1.0).toDouble();
+    spd = qBound(0.1, spd, 64.0);
+    setSpeed(spd);
+
+    // Playlist: restore file paths, filtering out missing files
+    QStringList savedPlaylist = m_settings.value("playlist/files", QStringList()).toStringList();
+    m_playlist.clear();
+    m_currentIndex = -1;
+    m_currentPath = "";
+
+    for (const QString &path : savedPlaylist) {
+        QFileInfo info(path);
+        if (info.exists() && isMediaFileSuffix(info.suffix())) {
+            int idx = appendPlaylistPath(path);
+            if (m_currentIndex < 0 && !m_playlist.isEmpty())
+                m_currentIndex = 0;
+        }
+    }
+
+    // If we restored at least one file, select the first; otherwise keep index -1
+    if (m_currentIndex < 0 && !m_playlist.isEmpty())
+        m_currentIndex = 0;
+
+    // Position: 0.0..duration, default 0.0 (reset on new session)
+    m_position = m_settings.value("position/value", 0.0).toDouble();
+    m_paused = m_settings.value("position/paused", true).toBool();
+    applyPaused(m_paused);
+    applyPosition(m_position);
+
+    // EOF auto-skip
+    m_eofAutoSkip = m_settings.value("eof/autoSkip", false).toBool();
+}
+
+void PlayerController::flushSettings()
+{
+    // Volume + mute
+    m_settings.setValue("volume/value", m_volume);
+    m_settings.setValue("volume/muted", m_muted);
+
+    // Speed
+    m_settings.setValue("speed/value", m_speed);
+
+    // Playlist: save only existing file paths
+    QStringList saved;
+    for (const QString &path : m_playlist) {
+        QFileInfo info(path);
+        if (info.exists()) {
+            saved << path;
+        }
+    }
+    m_settings.setValue("playlist/files", saved);
+
+    // Position + paused state
+    m_settings.setValue("position/value", m_position);
+    m_settings.setValue("position/paused", m_paused);
+
+    // EOF auto-skip
+    m_settings.setValue("eof/autoSkip", m_eofAutoSkip);
 }
 
 void PlayerController::stop()
@@ -973,6 +1052,7 @@ void PlayerController::stop()
         return;
     const char *args[] = {"stop", nullptr};
     mpv_command(m_core.handle(), args);
+    flushSettings();
     resetPlaybackState();
     setCurrentIndex(-1);
 }
