@@ -122,6 +122,7 @@ endif()
 qt_add_qml_module(GemPlayer
     URI GemPlayer
     VERSION 1.0
+    OUTPUT_DIRECTORY "${CMAKE_CURRENT_BINARY_DIR}/qml"
     QML_FILES
         qml/Main.qml
         qml/PillButton.qml
