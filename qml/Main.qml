@@ -11,7 +11,6 @@ Window {
     height: 700
     minimumWidth: 880
     minimumHeight: 420
-    visible: false
     color: "#08090B"
 
     readonly property color accentColor: "#5B8CFF"
@@ -408,7 +407,7 @@ Window {
             width: parent.width
             text: "GemPlayer"
             color: "#F2F5F9"
-            font.family: "Segoe UI"
+            font.family: "sans-serif"
             font.pixelSize: 28
             font.weight: Font.DemiBold
             horizontalAlignment: Text.AlignHCenter
@@ -418,7 +417,7 @@ Window {
             width: parent.width
             text: qsTr("Перетащите видео или аудиофайл в окно")
             color: "#8E99A8"
-            font.family: "Segoe UI"
+            font.family: "sans-serif"
             font.pixelSize: 14
             horizontalAlignment: Text.AlignHCenter
         }
@@ -523,7 +522,7 @@ Window {
                                         ? timeline.value
                                         : Player.position)
                 color: "#C7D0DD"
-                font.family: "Consolas"
+                font.family: "monospace"
                 font.pixelSize: 12
                 horizontalAlignment: Text.AlignLeft
             }
@@ -554,7 +553,7 @@ Window {
                       ? Player.formatTime(Player.duration)
                       : "00:00"
                 color: "#8B96A5"
-                font.family: "Consolas"
+                font.family: "monospace"
                 font.pixelSize: 12
                 horizontalAlignment: Text.AlignRight
             }
@@ -691,7 +690,7 @@ Window {
                           : (Player.hasMedia ? qsTr("Без названия")
                                              : qsTr("Файл не выбран"))
                     color: "#E8EDF4"
-                    font.family: "Segoe UI"
+                    font.family: "sans-serif"
                     font.pixelSize: 14
                     font.weight: Font.Medium
                     elide: Text.ElideRight
@@ -704,7 +703,7 @@ Window {
                                               : qsTr("Пауза"))
                           : qsTr("Перетащите файл в окно или нажмите «Открыть файл»")
                     color: "#8B96A5"
-                    font.family: "Segoe UI"
+                    font.family: "sans-serif"
                     font.pixelSize: 12
                     elide: Text.ElideRight
                 }
@@ -876,7 +875,7 @@ Window {
             anchors.centerIn: parent
             text: "GemPlayer"
             color: "#AEB9C7"
-            font.family: "Segoe UI"
+            font.family: "sans-serif"
             font.pixelSize: 11
             font.letterSpacing: 1.2
         }
@@ -909,7 +908,7 @@ Window {
             id: osdText
             anchors.centerIn: parent
             color: "#F2F5F9"
-            font.family: "Segoe UI"
+            font.family: "sans-serif"
             font.pixelSize: 13
             font.weight: Font.Medium
         }
@@ -942,7 +941,7 @@ Window {
             width: parent.width - 24
             text: Player.errorMessage
             color: "#FFD7D9"
-            font.family: "Segoe UI"
+            font.family: "sans-serif"
             font.pixelSize: 12
             horizontalAlignment: Text.AlignHCenter
             elide: Text.ElideRight

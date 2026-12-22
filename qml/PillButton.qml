@@ -27,7 +27,7 @@ Rectangle {
         anchors.centerIn: parent
         text: control.label
         color: control.accented ? "#0A0C10" : "#E8EDF4"
-        font.family: "Segoe UI"
+        font.family: "sans-serif"
         font.pixelSize: 14
         font.weight: Font.DemiBold
     }

@@ -172,20 +172,23 @@ endif()
 # Make the executable runnable directly from the build directory by putting
 # the mpv runtime next to it. Qt's own DLLs are resolved from the MSYS2 UCRT64
 # environment when PATH is set; the `deploy` target below builds a fully
-# self-contained copy in build/deploy.
-pkg_get_variable(MPV_LIBDIR mpv libdir)
-find_file(MPV_RUNTIME_DLL
-    NAMES libmpv-2.dll mpv-2.dll
-    HINTS "${MPV_LIBDIR}" "${MPV_LIBDIR}/../bin"
-)
-if(MPV_RUNTIME_DLL)
-    add_custom_command(TARGET GemPlayer POST_BUILD
-        COMMAND ${CMAKE_COMMAND} -E copy_if_different
-                "${MPV_RUNTIME_DLL}" "$<TARGET_FILE_DIR:GemPlayer>"
-        COMMENT "Copying libmpv runtime next to GemPlayer"
+# self-contained copy in build/deploy. Windows-only: on Linux the system
+# Qt/mpv packages provide the runtime.
+if(WIN32)
+    pkg_get_variable(MPV_LIBDIR mpv libdir)
+    find_file(MPV_RUNTIME_DLL
+        NAMES libmpv-2.dll mpv-2.dll
+        HINTS "${MPV_LIBDIR}" "${MPV_LIBDIR}/../bin"
     )
-else()
-    message(WARNING "libmpv runtime DLL not found; copy libmpv-2.dll manually next to the executable.")
+    if(MPV_RUNTIME_DLL)
+        add_custom_command(TARGET GemPlayer POST_BUILD
+            COMMAND ${CMAKE_COMMAND} -E copy_if_different
+                    "${MPV_RUNTIME_DLL}" "$<TARGET_FILE_DIR:GemPlayer>"
+            COMMENT "Copying libmpv runtime next to GemPlayer"
+        )
+    else()
+        message(WARNING "libmpv runtime DLL not found; copy libmpv-2.dll manually next to the executable.")
+    endif()
 endif()
 
 # ---------------------------------------------------------------------------
@@ -193,32 +196,56 @@ endif()
 #   * windeployqt collects the Qt runtime, platform plugins and QML modules.
 #   * libmpv-2.dll and every transitive MSYS2/UCRT64 dependency (resolved with
 #     ldd) are copied next to the executable as well.
+# Windows-only.
 # ---------------------------------------------------------------------------
-get_filename_component(GEMPLAYER_MSYS2_BIN "${CMAKE_CXX_COMPILER}" DIRECTORY)
-if(NOT EXISTS "${GEMPLAYER_MSYS2_BIN}/libmpv-2.dll")
-    set(GEMPLAYER_MSYS2_BIN "C:/msys64/ucrt64/bin")
+if(WIN32)
+    get_filename_component(GEMPLAYER_MSYS2_BIN "${CMAKE_CXX_COMPILER}" DIRECTORY)
+    if(NOT EXISTS "${GEMPLAYER_MSYS2_BIN}/libmpv-2.dll")
+        set(GEMPLAYER_MSYS2_BIN "C:/msys64/ucrt64/bin")
+    endif()
+    set(GEMPLAYER_MSYS2_ROOT "${GEMPLAYER_MSYS2_BIN}")
+    string(REPLACE "/ucrt64/bin" "/usr/bin" GEMPLAYER_MSYS2_USR_BIN "${GEMPLAYER_MSYS2_BIN}")
+
+    find_program(WINDEPLOYQT_EXECUTABLE NAMES windeployqt6 windeployqt
+        HINTS "${GEMPLAYER_MSYS2_BIN}")
+    find_program(MSYS2_LDD_EXECUTABLE NAMES ldd
+        HINTS "${GEMPLAYER_MSYS2_USR_BIN}" "C:/msys64/usr/bin")
+
+    set(GEMPLAYER_DEPLOY_DIR "${CMAKE_BINARY_DIR}/deploy")
+
+    add_custom_target(deploy
+        COMMAND "${CMAKE_COMMAND}"
+            "-DEXE=$<TARGET_FILE:GemPlayer>"
+            "-DDEPLOY_DIR=${GEMPLAYER_DEPLOY_DIR}"
+            "-DMSYS2_BIN=${GEMPLAYER_MSYS2_BIN}"
+            "-DLDD_EXE=${MSYS2_LDD_EXECUTABLE}"
+            "-DWINDEPLOYQT=${WINDEPLOYQT_EXECUTABLE}"
+            "-DQMLDIR=${CMAKE_CURRENT_SOURCE_DIR}/qml"
+            "-DMPV_DLL=${MPV_RUNTIME_DLL}"
+            -P "${CMAKE_CURRENT_SOURCE_DIR}/cmake/DeployDependencies.cmake"
+        DEPENDS GemPlayer
+        COMMENT "Deploying GemPlayer runtime to ${GEMPLAYER_DEPLOY_DIR}"
+        VERBATIM
+    )
 endif()
-set(GEMPLAYER_MSYS2_ROOT "${GEMPLAYER_MSYS2_BIN}")
-string(REPLACE "/ucrt64/bin" "/usr/bin" GEMPLAYER_MSYS2_USR_BIN "${GEMPLAYER_MSYS2_BIN}")
 
-find_program(WINDEPLOYQT_EXECUTABLE NAMES windeployqt6 windeployqt
-    HINTS "${GEMPLAYER_MSYS2_BIN}")
-find_program(MSYS2_LDD_EXECUTABLE NAMES ldd
-    HINTS "${GEMPLAYER_MSYS2_USR_BIN}" "C:/msys64/usr/bin")
+# ---------------------------------------------------------------------------
+# Install rules (Linux): executable + .desktop entry + icons so the player
+# shows up in application launchers after `cmake --install build`.
+# ---------------------------------------------------------------------------
+if(UNIX)
+    install(TARGETS GemPlayer RUNTIME DESTINATION bin)
 
-set(GEMPLAYER_DEPLOY_DIR "${CMAKE_BINARY_DIR}/deploy")
+    configure_file(
+        "${CMAKE_CURRENT_SOURCE_DIR}/packaging/io.github.each8250.GemPlayer.desktop"
+        "${CMAKE_CURRENT_BINARY_DIR}/io.github.each8250.GemPlayer.desktop"
+    )
+    install(FILES "${CMAKE_CURRENT_BINARY_DIR}/io.github.each8250.GemPlayer.desktop"
+            DESTINATION share/applications)
 
-add_custom_target(deploy
-    COMMAND "${CMAKE_COMMAND}"
-        "-DEXE=$<TARGET_FILE:GemPlayer>"
-        "-DDEPLOY_DIR=${GEMPLAYER_DEPLOY_DIR}"
-        "-DMSYS2_BIN=${GEMPLAYER_MSYS2_BIN}"
-        "-DLDD_EXE=${MSYS2_LDD_EXECUTABLE}"
-        "-DWINDEPLOYQT=${WINDEPLOYQT_EXECUTABLE}"
-        "-DQMLDIR=${CMAKE_CURRENT_SOURCE_DIR}/qml"
-        "-DMPV_DLL=${MPV_RUNTIME_DLL}"
-        -P "${CMAKE_CURRENT_SOURCE_DIR}/cmake/DeployDependencies.cmake"
-    DEPENDS GemPlayer
-    COMMENT "Deploying GemPlayer runtime to ${GEMPLAYER_DEPLOY_DIR}"
-    VERBATIM
-)
+    foreach(size 64 128 256 512)
+        install(FILES "${CMAKE_CURRENT_SOURCE_DIR}/packaging/icons/io.github.each8250.GemPlayer-${size}.png"
+                DESTINATION share/icons/hicolor/${size}x${size}/apps
+                RENAME io.github.each8250.GemPlayer.png)
+    endforeach()
+endif()

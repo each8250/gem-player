@@ -51,7 +51,7 @@ Rectangle {
             anchors.verticalCenter: parent.verticalCenter
             text: qsTr("Плейлист")
             color: "#F2F5F9"
-            font.family: "Segoe UI"
+            font.family: "sans-serif"
             font.pixelSize: 17
             font.weight: Font.DemiBold
         }
@@ -62,7 +62,7 @@ Rectangle {
             anchors.baseline: titleText.baseline
             text: root.items.length
             color: "#7E8A9A"
-            font.family: "Segoe UI"
+            font.family: "sans-serif"
             font.pixelSize: 12
         }
 
@@ -79,7 +79,7 @@ Rectangle {
                 anchors.centerIn: parent
                 text: "×"
                 color: closePointer.containsMouse ? "#FFFFFF" : "#8B96A5"
-                font.family: "Segoe UI"
+                font.family: "sans-serif"
                 font.pixelSize: 18
             }
 
@@ -157,7 +157,7 @@ Rectangle {
                 width: parent.width - 54
                 text: (entry.index + 1) + ". " + entry.modelData.name
                 color: entry.index === root.currentIndex ? "#9DBBFF" : "#DCE4EF"
-                font.family: "Segoe UI"
+                font.family: "sans-serif"
                 font.pixelSize: 12
                 font.weight: Font.Medium
                 elide: Text.ElideMiddle
@@ -172,7 +172,7 @@ Rectangle {
                 visible: entry.index === root.currentIndex
                 text: qsTr("Сейчас играет")
                 color: "#6F7B8A"
-                font.family: "Segoe UI"
+                font.family: "sans-serif"
                 font.pixelSize: 10
             }
 
@@ -198,7 +198,7 @@ Rectangle {
                     anchors.centerIn: parent
                     text: "×"
                     color: removePointer.containsMouse ? "#FF8A8A" : "#6F7B8A"
-                    font.family: "Segoe UI"
+                    font.family: "sans-serif"
                     font.pixelSize: 16
                 }
 
@@ -219,7 +219,7 @@ Rectangle {
         visible: root.items.length === 0
         text: qsTr("Плейлист пуст.\nДобавьте файлы, папку\nили перетащите их в окно.")
         color: "#7E8A9A"
-        font.family: "Segoe UI"
+        font.family: "sans-serif"
         font.pixelSize: 12
         horizontalAlignment: Text.AlignHCenter
         wrapMode: Text.WordWrap
@@ -251,7 +251,7 @@ Rectangle {
             anchors.verticalCenter: parent.verticalCenter
             text: root.items.length + qsTr(" эл.")
             color: "#6F7B8A"
-            font.family: "Segoe UI"
+            font.family: "sans-serif"
             font.pixelSize: 11
         }
     }
@@ -292,7 +292,7 @@ Rectangle {
             anchors.centerIn: parent
             text: button.label
             color: "#DCE4EF"
-            font.family: "Segoe UI"
+            font.family: "sans-serif"
             font.pixelSize: 12
             font.weight: Font.Medium
         }

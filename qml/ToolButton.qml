@@ -47,7 +47,7 @@ Rectangle {
                     ctx.stroke();
                 }
             } else if (control.icon === "cc+") {
-                ctx.font = "bold 10px 'Segoe UI'";
+                ctx.font = "bold 10px sans-serif";
                 ctx.fillText("CC", 0, 9);
                 ctx.beginPath();
                 ctx.moveTo(12, 12.5);

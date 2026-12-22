@@ -30,7 +30,7 @@ Item {
             width: Math.min(implicitWidth, root.width - 20)
             text: root.prefix + " · " + root.value
             color: "#E8EDF4"
-            font.family: "Segoe UI"
+            font.family: "sans-serif"
             font.pixelSize: 12
             font.weight: Font.Medium
             horizontalAlignment: Text.AlignHCenter

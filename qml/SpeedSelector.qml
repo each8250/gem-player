@@ -38,7 +38,7 @@ Item {
             anchors.centerIn: parent
             text: root.labelFor(root.speed)
             color: "#E8EDF4"
-            font.family: "Segoe UI"
+            font.family: "sans-serif"
             font.pixelSize: 12
             font.weight: Font.DemiBold
         }

@@ -57,7 +57,7 @@ Item {
                     width: 14
                     text: row.itemData.selected ? "✓" : ""
                     color: "#9DBBFF"
-                    font.family: "Segoe UI"
+                    font.family: "sans-serif"
                     font.pixelSize: 12
                 }
 
@@ -69,7 +69,7 @@ Item {
                     anchors.verticalCenter: parent.verticalCenter
                     text: row.itemData.label
                     color: row.itemData.selected ? "#9DBBFF" : "#DCE4EF"
-                    font.family: "Segoe UI"
+                    font.family: "sans-serif"
                     font.pixelSize: 12
                     font.weight: Font.Medium
                     elide: Text.ElideRight

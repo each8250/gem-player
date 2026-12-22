@@ -1,0 +1,11 @@
+[Desktop Entry]
+Type=Application
+Name=GemPlayer
+GenericName=Media Player
+Comment=Desktop media player powered by libmpv
+Exec=GemPlayer
+Icon=io.github.each8250.GemPlayer
+Terminal=false
+Categories=AudioVideo;Player;Video;
+StartupNotify=true
+MimeType=video/mp4;video/x-matroska;video/x-mpeg;video/mpeg;video/x-mpegts;video/x-mpeg2;video/x-avi;video/x-flv;video/webm;video/3gpp;video/3gpp2;video/ogg;video/x-ogm+ogg;audio/mp4;audio/mpeg;audio/x-mpeg;audio/flac;audio/ogg;audio/x-vorbis+ogg;audio/wav;audio/x-wav;audio/aac;audio/x-m4a;audio/opus;audio/x-musepack;audio/ape;audio/x-mp3;
