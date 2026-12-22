@@ -19,7 +19,9 @@
 #include <functional>
 #include <utility>
 
+#if defined(Q_OS_WIN)
 #include <windows.h>
+#endif
 
 // ---------------------------------------------------------------------------
 // Windows registry helper (ANSI versions) - global static functions
@@ -482,6 +484,11 @@ void PlayerController::openMedia(const QUrl &url)
     playIndex(0);
 }
 
+void PlayerController::loadFile(const QUrl &url)
+{
+    openMedia(url);
+}
+
 void PlayerController::togglePlayPause()
 {
     if (m_hasMedia && !m_paused) {
@@ -542,8 +549,6 @@ PlayerController::PlayerController(QObject *parent)
     // QSettings needs organization / application name to locate the registry / INI file.
     // The names are already set in main() before this controller is created,
     // but we initialise here so the controller can be used stand‑alone as well.
-    m_settings.setOrganizationName(QStringLiteral("GemPlayer"));
-    m_settings.setApplicationName(QStringLiteral("GemPlayer"));
 
     if (!m_core.isValid()) {
         m_errorMessage = QString::fromStdString(m_core.creationError());
@@ -983,7 +988,7 @@ void PlayerController::loadSettings()
 
     // Mute: boolean, default false
     bool muted = m_settings.value("volume/muted", false).toBool();
-    setMuted(muted);
+    { int m = muted ? 1 : 0; mpv_set_property(m_core.handle(), "mute", MPV_FORMAT_FLAG, &m); }
 
     // Speed: 0.1..64, default 1.0
     double spd = m_settings.value("speed/value", 1.0).toDouble();
@@ -999,7 +1004,7 @@ void PlayerController::loadSettings()
     for (const QString &path : savedPlaylist) {
         QFileInfo info(path);
         if (info.exists() && isMediaFileSuffix(info.suffix())) {
-            int idx = appendPlaylistPath(path);
+            appendPlaylistPath(path);
             if (m_currentIndex < 0 && !m_playlist.isEmpty())
                 m_currentIndex = 0;
         }

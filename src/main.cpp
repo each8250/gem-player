@@ -15,6 +15,7 @@
 #include <QUrl>
 
 #include <cstdio>
+#include <clocale>
 
 #if defined(Q_OS_WIN)
 #  include <windows.h>
@@ -77,6 +78,9 @@ void messageHandler(QtMsgType type, const QMessageLogContext &, const QString &m
     std::fprintf(stderr, "[%s] %s\n", level, message.toLocal8Bit().constData());
     std::fflush(stderr);
 
+#if defined(Q_OS_WIN)
+    // WIN32 GUI applications have no usable stderr, so mirror diagnostics into
+    // a log file next to the executable. On Linux stderr is enough.
     if (!QCoreApplication::instance())
         return;
 
@@ -87,6 +91,7 @@ void messageHandler(QtMsgType type, const QMessageLogContext &, const QString &m
         stream << QDateTime::currentDateTime().toString(Qt::ISODate) << " [" << level
                << "] " << message << '\n';
     }
+#endif
 }
 
 } // namespace
@@ -118,11 +123,22 @@ int main(int argc, char *argv[])
     QQuickWindow::setGraphicsApi(QSGRendererInterface::OpenGL);
 
     QGuiApplication app(argc, argv);
+
+    // libmpv parses numbers with strtod and rejects non-C locales
+    // ("Non-C locale detected" -> mpv_create() fails). Force LC_NUMERIC=C.
+    // This must happen *after* QGuiApplication is constructed: Qt's
+    // application init resets LC_NUMERIC to the system locale, which would
+    // otherwise undo an earlier setlocale() call.
+    std::setlocale(LC_NUMERIC, "C");
     QGuiApplication::setApplicationName(QStringLiteral("GemPlayer"));
     QGuiApplication::setApplicationDisplayName(QStringLiteral("GemPlayer"));
     QGuiApplication::setOrganizationName(QStringLiteral("GemPlayer"));
     QGuiApplication::setApplicationVersion(QStringLiteral("0.2.0"));
-    QGuiApplication::setDesktopFileName(QStringLiteral("GemPlayer"));
+    // Deliberately no setDesktopFileName(): the xdg-desktop-portal registration
+    // it triggers fails on this system ("Connection already associated with an
+    // application ID") and only emits a warning on every launch. The launcher
+    // icon is provided by the installed io.github.each8250.GemPlayer.desktop
+    // file, independent of this call.
 
 #if defined(Q_OS_WIN)
     // Without an explicit AppUserModelID Windows may group the window with the

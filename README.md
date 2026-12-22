@@ -70,6 +70,10 @@ renamed from `MpvPlayer` to `GemPlayer` with updated branding and icon.
   notification and timecode
 
 ### Windows Media File Association
+
+Windows-only: association is registered in `HKEY_CURRENT_USER\Software\Classes`.
+On Linux use the desktop environment's own file association settings (the
+installed `.desktop` file declares the supported media types).
 - Register popular media formats (.mp4, .mkv, .avi, .mov, .webm, .m4v,
   .mp3, .flac, .ogg, .wav) to open with GemPlayer via double-click
 - Association stored in `HKEY_CURRENT_USER\Software\Classes` (no admin
@@ -153,6 +157,29 @@ top-right corner (OSD).
 Requires Qt 6.5+, libmpv and a C++20 compiler. On Windows the project detects a
 standard MSYS2 UCRT64 installation automatically.
 
+### Linux
+
+Arch packages: `qt6-base qt6-declarative qt6-wayland mpv cmake ninja gcc`.
+
+```bash
+cmake -G Ninja -B build
+cmake --build build
+
+# Run
+./build/GemPlayer
+# or open a file directly:
+./build/GemPlayer /path/to/video.mp4
+
+# Install system-wide (binary + .desktop entry + icons)
+cmake --install build
+```
+
+After `cmake --install`, the player appears in application launchers and can be
+set as default handler for media files via the desktop environment's file
+association settings.
+
+### Windows
+
 ```powershell
 # Configure
 cmake -G Ninja -B build
@@ -164,9 +191,9 @@ cmake --build build
 cmake --build build --target deploy
 
 # Run
-.\build\MpvPlayer.exe
+.\build\GemPlayer.exe
 # or open a file directly:
-.\build\MpvPlayer.exe "C:\path\to\video.mp4"
+.\build\GemPlayer.exe "C:\path\to\video.mp4"
 ```
 
 The `deploy` target copies the following to the directory containing `GemPlayer.exe`:
@@ -184,7 +211,7 @@ The `deploy` target copies the following to the directory containing `GemPlayer.
 ```
 
 When running from an MSYS2 shell, prepend `C:\msys64\ucrt64\bin` to `PATH`.
-Diagnostics are written to `build/mpvplayer.log`.
+Diagnostics are written to `build/mpvplayer.log` (on Linux they go to stderr).
 
 ## Icon
 
