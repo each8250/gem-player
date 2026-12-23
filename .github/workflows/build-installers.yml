@@ -43,7 +43,50 @@ jobs:
         cd packaging/windows
         makensis -DGEMPLAYER_VERSION="${VERSION}" installer.nsi
         ls -la ../../build/
-    
+
+    - name: Smoke test installer
+      shell: pwsh
+      run: |
+        $ErrorActionPreference = "Stop"
+        $version = (Select-String -Path CMakeLists.txt -Pattern 'project\(GemPlayer VERSION ([0-9.]+)' |
+          Select-Object -First 1).Matches[0].Groups[1].Value
+        $installer = "build\GemPlayer-Setup.exe"
+        $installDir = Join-Path $env:LOCALAPPDATA "GemPlayer"
+        $startMenu = Join-Path $env:APPDATA "Microsoft\Windows\Start Menu\Programs"
+        $desktop = [Environment]::GetFolderPath("Desktop")
+        $uninstallKey = "HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\GemPlayer"
+
+        Start-Process -FilePath $installer -ArgumentList "/S" -Wait
+
+        foreach ($item in @("GemPlayer.exe", "libmpv-2.dll", "Uninstall.exe", "qml")) {
+          $path = Join-Path $installDir $item
+          if (!(Test-Path $path)) { throw "Missing installed item: $path" }
+        }
+        $shortcuts = @(
+          (Join-Path $startMenu "GemPlayer.lnk"),
+          (Join-Path $startMenu "Uninstall GemPlayer.lnk"),
+          (Join-Path $desktop "GemPlayer.lnk")
+        )
+        foreach ($lnk in $shortcuts) {
+          if (!(Test-Path $lnk)) { throw "Missing shortcut: $lnk" }
+        }
+        $entry = Get-ItemProperty $uninstallKey
+        if ($entry.DisplayVersion -ne $version) {
+          throw "Unexpected DisplayVersion: $($entry.DisplayVersion), expected $version"
+        }
+        Write-Host "Install OK: $installDir (version $($entry.DisplayVersion))"
+
+        Start-Process -FilePath (Join-Path $installDir "Uninstall.exe") -ArgumentList "/S" -Wait
+        for ($i = 0; $i -lt 30 -and (Test-Path $installDir); $i++) {
+          Start-Sleep -Milliseconds 500
+        }
+        if (Test-Path $installDir) { throw "Install directory still exists after uninstall: $installDir" }
+        foreach ($lnk in $shortcuts) {
+          if (Test-Path $lnk) { throw "Shortcut still exists after uninstall: $lnk" }
+        }
+        if (Test-Path $uninstallKey) { throw "Uninstall registry key still exists" }
+        Write-Host "Uninstall OK"
+
     - name: Upload Installer
       uses: actions/upload-artifact@v4
       with:
