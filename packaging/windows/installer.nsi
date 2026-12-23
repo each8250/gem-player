@@ -3,6 +3,11 @@
 
 !include "MUI2.nsh"
 
+; Version (override from CI: makensis -DGEMPLAYER_VERSION=<ver>)
+!ifndef GEMPLAYER_VERSION
+  !define GEMPLAYER_VERSION "0.3.1"
+!endif
+
 ; General
 Name "GemPlayer"
 OutFile "..\..\build\GemPlayer-Setup.exe"
@@ -52,7 +57,7 @@ Section "Install"
   WriteRegStr HKCU "Software\Microsoft\Windows\CurrentVersion\Uninstall\GemPlayer" "InstallLocation" "$INSTDIR"
   WriteRegStr HKCU "Software\Microsoft\Windows\CurrentVersion\Uninstall\GemPlayer" "DisplayIcon" "$INSTDIR\GemPlayer.exe"
   WriteRegStr HKCU "Software\Microsoft\Windows\CurrentVersion\Uninstall\GemPlayer" "Publisher" "each8250"
-  WriteRegStr HKCU "Software\Microsoft\Windows\CurrentVersion\Uninstall\GemPlayer" "DisplayVersion" "0.3.0"
+  WriteRegStr HKCU "Software\Microsoft\Windows\CurrentVersion\Uninstall\GemPlayer" "DisplayVersion" "${GEMPLAYER_VERSION}"
   WriteRegDWORD HKCU "Software\Microsoft\Windows\CurrentVersion\Uninstall\GemPlayer" "NoModify" 1
   WriteRegDWORD HKCU "Software\Microsoft\Windows\CurrentVersion\Uninstall\GemPlayer" "NoRepair" 1
 SectionEnd
