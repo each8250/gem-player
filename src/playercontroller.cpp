@@ -31,11 +31,13 @@
 #if defined(Q_OS_WIN)
 static bool registryWriteStringW(HKEY hKey, const QString &subKey, const QString &valueName, const QString &value)
 {
-    HKEY hSubKey;
-    LONG result = RegCreateKeyExW(hKey, subKey.toUtf16().constData(), 0, nullptr, 0, KEY_WRITE, nullptr, &hSubKey, nullptr);
-    if (result != ERROR_SUCCESS) return false;
+    const std::wstring subKeyW = subKey.toStdWString();
+    const std::wstring valueNameW = valueName.toStdWString();
     const std::wstring valueW = value.toStdWString();
-    result = RegSetValueExW(hSubKey, valueName.toUtf16().constData(), 0, REG_SZ,
+    HKEY hSubKey;
+    LONG result = RegCreateKeyExW(hKey, subKeyW.c_str(), 0, nullptr, 0, KEY_WRITE, nullptr, &hSubKey, nullptr);
+    if (result != ERROR_SUCCESS) return false;
+    result = RegSetValueExW(hSubKey, valueNameW.c_str(), 0, REG_SZ,
                             reinterpret_cast<const BYTE *>(valueW.c_str()),
                             static_cast<DWORD>((valueW.size() + 1) * sizeof(wchar_t)));
     RegCloseKey(hSubKey);
@@ -46,7 +48,8 @@ static bool registryWriteStringW(HKEY hKey, const QString &subKey, const QString
 // RegDeleteKeyA which fails on keys that still have children.
 static bool registryDeleteKeyW(HKEY hKey, const QString &subKey)
 {
-    LONG result = RegDeleteTreeW(hKey, subKey.toUtf16().constData());
+    const std::wstring subKeyW = subKey.toStdWString();
+    LONG result = RegDeleteTreeW(hKey, subKeyW.c_str());
     return result == ERROR_SUCCESS || result == ERROR_FILE_NOT_FOUND;
 }
 #endif
