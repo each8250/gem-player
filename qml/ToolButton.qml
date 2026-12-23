@@ -55,6 +55,20 @@ Rectangle {
                 ctx.moveTo(14.5, 10);
                 ctx.lineTo(14.5, 15);
                 ctx.stroke();
+            } else if (control.icon === "camera") {
+                // Camera body with lens circle and viewfinder bump.
+                ctx.beginPath();
+                ctx.rect(1, 6, 16, 10);
+                ctx.stroke();
+                ctx.beginPath();
+                ctx.arc(9, 11, 3, 0, Math.PI * 2);
+                ctx.stroke();
+                ctx.beginPath();
+                ctx.moveTo(6, 6);
+                ctx.lineTo(7, 4);
+                ctx.lineTo(11, 4);
+                ctx.lineTo(12, 6);
+                ctx.stroke();
             }
         }
     }

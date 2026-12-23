@@ -675,8 +675,21 @@ Window {
                 onClicked: root.togglePlaylist()
             }
 
-            Column {
+            ToolButton {
+                id: screenshotButton
                 anchors.left: playlistButton.right
+                anchors.leftMargin: 8
+                anchors.verticalCenter: parent.verticalCenter
+                icon: "camera"
+                enabled: Player.hasMedia
+                onClicked: {
+                    Player.takeScreenshot();
+                    root.showChrome();
+                }
+            }
+
+            Column {
+                anchors.left: screenshotButton.right
                 anchors.leftMargin: 16
                 anchors.verticalCenter: parent.verticalCenter
                 width: Math.max(0, parent.width - x)
@@ -797,6 +810,10 @@ Window {
 
         function onPositionRestored(seconds) {
             root.showOsd(qsTr("Позиция: ") + Player.formatTime(seconds));
+        }
+
+        function onScreenshotTaken(path) {
+            root.showOsd(qsTr("Скриншот: ") + path);
         }
     }
 

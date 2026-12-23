@@ -4,6 +4,7 @@
 
 #include <QByteArray>
 #include <QCoreApplication>
+#include <string>
 #include <QCryptographicHash>
 #include <QDir>
 #include <QFileInfo>
@@ -24,25 +25,28 @@
 #endif
 
 // ---------------------------------------------------------------------------
-// Windows registry helper (ANSI versions) - global static functions
+// Windows registry helper (wide versions) - global static functions
 // ---------------------------------------------------------------------------
 
 #if defined(Q_OS_WIN)
-static bool registryWriteStringA(HKEY hKey, const QString &subKey, const QString &valueName, const QString &value)
+static bool registryWriteStringW(HKEY hKey, const QString &subKey, const QString &valueName, const QString &value)
 {
     HKEY hSubKey;
-    LONG result = RegCreateKeyExA(hKey, subKey.toUtf8().constData(), 0, nullptr, 0, KEY_WRITE, nullptr, &hSubKey, nullptr);
+    LONG result = RegCreateKeyExW(hKey, subKey.toUtf16().constData(), 0, nullptr, 0, KEY_WRITE, nullptr, &hSubKey, nullptr);
     if (result != ERROR_SUCCESS) return false;
-    result = RegSetValueExA(hSubKey, valueName.toUtf8().constData(), 0, REG_SZ, (const BYTE*)value.toUtf8().constData(), value.toUtf8().length() + 1);
+    const std::wstring valueW = value.toStdWString();
+    result = RegSetValueExW(hSubKey, valueName.toUtf16().constData(), 0, REG_SZ,
+                            reinterpret_cast<const BYTE *>(valueW.c_str()),
+                            static_cast<DWORD>((valueW.size() + 1) * sizeof(wchar_t)));
     RegCloseKey(hSubKey);
     return result == ERROR_SUCCESS;
 }
 
-static bool registryDeleteKeyA(HKEY hKey, const QString &subKey)
+// RegDeleteTreeW removes the key together with any subkeys, unlike
+// RegDeleteKeyA which fails on keys that still have children.
+static bool registryDeleteKeyW(HKEY hKey, const QString &subKey)
 {
-    LONG result = RegOpenKeyExA(hKey, subKey.toUtf8().constData(), 0, KEY_READ, nullptr);
-    if (result != ERROR_SUCCESS) return false;
-    result = RegDeleteKeyA(hKey, subKey.toUtf8().constData());
+    LONG result = RegDeleteTreeW(hKey, subKey.toUtf16().constData());
     return result == ERROR_SUCCESS || result == ERROR_FILE_NOT_FOUND;
 }
 #endif
@@ -309,9 +313,22 @@ PlayerController::PlaylistRepeatMode PlayerController::playlistRepeatMode() cons
 
 void PlayerController::takeScreenshot()
 {
-    // Take screenshot using mpv's screenshot-to-file command
-    const char *args[] = { "screenshot-to-file", nullptr };
-    mpv_command(m_core.handle(), args);
+    // Take screenshot using mpv's screenshot-to-file command.
+    // The command requires a filename argument; write it into the temp dir
+    // with a timestamp so successive shots do not overwrite each other.
+    const QString path = QStringLiteral("%1/gemplayer-%2.png")
+        .arg(QDir::tempPath())
+        .arg(QTime::currentTime().toString(QStringLiteral("yyyyMMdd-HHmmss")));
+
+    const char *args[] = { "screenshot-to-file", path.toUtf8().constData(), nullptr };
+    const int rc = mpv_command(m_core.handle(), args);
+
+    if (rc == 0) {
+        m_lastScreenshotPath = path;
+        emit screenshotTaken(path);
+    } else {
+        setErrorMessage(QStringLiteral("Screenshot failed (mpv error %1)").arg(rc));
+    }
 }
 
 QString PlayerController::lastScreenshotPath() const
@@ -337,17 +354,16 @@ void PlayerController::associateMediaFiles()
     QString appPath = QCoreApplication::applicationFilePath();
 
     for (const QString &ext : extensions) {
-        QString subKey = QString("Software\\Classes\\%1\\%2").arg(ext.trimmed(), ext.toUpper());
-        // Set shell open command
+        // HKCU\Software\Classes\<ext>\shell\open\command is the per-user
+        // "open with" command; DefaultIcon points at our executable icon.
+        const QString shellKey = QStringLiteral("Software\\Classes\\%1\\shell\\open\\command").arg(ext);
+        const QString iconKey = QStringLiteral("Software\\Classes\\%1\\DefaultIcon").arg(ext);
         QString command = QString("\"%1\" \"%%1\"").arg(appPath);
-        
-        // Write the shell\open\command using ANSI registry functions
-        registryWriteStringA(HKEY_CURRENT_USER, subKey, "", command.toUtf8().constData());
-        
-        // Add friendly name / default icon
-        QString nameKey = subKey + "\\DefaultIcon";
-        registryWriteStringA(HKEY_CURRENT_USER, nameKey, "", appPath.toUtf8().constData());
-        
+
+        if (!registryWriteStringW(HKEY_CURRENT_USER, shellKey, QString(), command))
+            continue;
+        registryWriteStringW(HKEY_CURRENT_USER, iconKey, QString(), appPath);
+
         m_associatedExtensions.append(ext);
     }
 
@@ -358,7 +374,10 @@ void PlayerController::associateMediaFiles()
 bool PlayerController::isMediaAssociated(const QString &extension) const
 {
 #if defined(Q_OS_WIN)
-    return m_associatedExtensions.contains(extension, Qt::CaseInsensitive);
+    QString normalized = extension.trimmed();
+    if (!normalized.startsWith(QLatin1Char('.')))
+        normalized.prepend(QLatin1Char('.'));
+    return m_associatedExtensions.contains(normalized, Qt::CaseInsensitive);
 #else
     Q_UNUSED(extension);
     return false;
@@ -376,9 +395,10 @@ void PlayerController::disassociateMediaFiles()
     };
 
     for (const QString &ext : extensions) {
-        QString subKey = QString("Software\\Classes\\%1\\%2").arg(ext.trimmed(), ext.toUpper());
-        // Remove the shell\open\command
-        registryDeleteKeyA(HKEY_CURRENT_USER, subKey);
+        // Remove only the keys we created; entries belonging to other
+        // applications under Software\Classes\<ext> must stay untouched.
+        registryDeleteKeyW(HKEY_CURRENT_USER, QStringLiteral("Software\\Classes\\%1\\shell\\open\\command").arg(ext));
+        registryDeleteKeyW(HKEY_CURRENT_USER, QStringLiteral("Software\\Classes\\%1\\DefaultIcon").arg(ext));
     }
 
     m_associatedExtensions.clear();

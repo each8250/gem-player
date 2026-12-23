@@ -133,7 +133,7 @@ int main(int argc, char *argv[])
     QGuiApplication::setApplicationName(QStringLiteral("GemPlayer"));
     QGuiApplication::setApplicationDisplayName(QStringLiteral("GemPlayer"));
     QGuiApplication::setOrganizationName(QStringLiteral("GemPlayer"));
-    QGuiApplication::setApplicationVersion(QStringLiteral("0.2.0"));
+    QGuiApplication::setApplicationVersion(QStringLiteral("0.3.0"));
     // Deliberately no setDesktopFileName(): the xdg-desktop-portal registration
     // it triggers fails on this system ("Connection already associated with an
     // application ID") and only emits a warning on every launch. The launcher
