@@ -21,9 +21,9 @@ jobs:
         install: >-
           mingw-w64-ucrt64-cmake
           mingw-w64-ucrt64-ninja
-          mingw-w64-ucrt64-qt6
+          mingw-w64-ucrt64-qt6-base
+          mingw-w64-ucrt64-qt6-declarative
           mingw-w64-ucrt64-libmpv
-          nsis
     
     - name: Build
       shell: msys2 {0}
@@ -32,6 +32,9 @@ jobs:
         cmake --build build --target deploy
         ls -la build/deploy/
     
+    - name: Install NSIS
+      run: choco install nsis -y --no-progress
+
     - name: Build NSIS Installer
       shell: msys2 {0}
       run: |
@@ -56,7 +59,7 @@ jobs:
     - name: Install dependencies
       run: |
         sudo apt-get update
-        sudo apt-get install -y cmake ninja-build qt6-base-dev libmpv-dev
+        sudo apt-get install -y cmake ninja-build qt6-base-dev qt6-declarative-dev libmpv-dev
     
     - name: Build
       run: |
