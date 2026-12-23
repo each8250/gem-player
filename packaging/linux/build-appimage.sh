@@ -43,7 +43,8 @@ else
         chmod +x appimagetool
     fi
     
-    ./appimagetool AppDir GemPlayer-0.3.0-x86_64.AppImage
+    VERSION="$(grep -m1 'project(GemPlayer VERSION' CMakeLists.txt | sed -E 's/.*VERSION ([0-9.]+).*/\1/')"
+    ./appimagetool AppDir "GemPlayer-${VERSION}-x86_64.AppImage"
     echo "AppImage created manually"
 fi
 
