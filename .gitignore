@@ -1,5 +1,8 @@
 ﻿build/
 out/
+AppDir/
+*.AppImage
+squashfs-root/
 cmake-build-*/
 *.log
 *.tmp

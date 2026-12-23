@@ -1,0 +1,91 @@
+name: Build Installers
+
+on:
+  push:
+    tags:
+      - 'v*'
+  workflow_dispatch:
+
+jobs:
+  build-windows:
+    runs-on: windows-latest
+    
+    steps:
+    - uses: actions/checkout@v4
+    
+    - name: Setup MSYS2
+      uses: msys2/setup-msys2@v2
+      with:
+        msystem: UCRT64
+        update: true
+        install: >-
+          mingw-w64-ucrt64-cmake
+          mingw-w64-ucrt64-ninja
+          mingw-w64-ucrt64-qt6
+          mingw-w64-ucrt64-libmpv
+          nsis
+    
+    - name: Build
+      shell: msys2 {0}
+      run: |
+        cmake -B build -G Ninja -DCMAKE_BUILD_TYPE=Release
+        cmake --build build --target deploy
+        ls -la build/deploy/
+    
+    - name: Build NSIS Installer
+      shell: msys2 {0}
+      run: |
+        cd packaging/windows
+        makensis installer.nsi
+        ls -la ../../build/
+    
+    - name: Upload Installer
+      uses: actions/upload-artifact@v4
+      with:
+        name: GemPlayer-Setup.exe
+        path: build/GemPlayer-Setup.exe
+
+  build-linux:
+    runs-on: ubuntu-latest
+    
+    steps:
+    - uses: actions/checkout@v4
+    
+    - name: Install dependencies
+      run: |
+        sudo apt-get update
+        sudo apt-get install -y cmake ninja-build qt6-base-dev libmpv-dev
+        sudo apt-get install -y linuxdeploy appimagetool
+    
+    - name: Build
+      run: |
+        cmake -B build -G Ninja -DCMAKE_BUILD_TYPE=Release
+        cmake --build build
+    
+    - name: Create AppImage
+      run: |
+        mkdir -p AppDir/usr/bin
+        cp build/GemPlayer AppDir/usr/bin/
+        cp packaging/io.github.each8250.GemPlayer.desktop AppDir/
+        cp packaging/icons/io.github.each8250.GemPlayer-256.png AppDir/io.github.each8250.GemPlayer.png
+        
+        # Download linuxdeploy if not available
+        if ! command -v linuxdeploy &> /dev/null; then
+          curl -sL -o linuxdeploy https://github.com/linuxdeploy/linuxdeploy/releases/download/continuous/linuxdeploy-x86_64.AppImage
+          chmod +x linuxdeploy
+        fi
+        
+        # Build AppImage (exclude problematic fcitx5 plugin)
+        ./linuxdeploy --appdir AppDir --plugin qt --output appimage --exclude-library="*fcitx5*" || {
+          # Fallback: manual build
+          rm -rf AppDir/usr/plugins/platforminputcontexts/libfcitx5*
+          ./appimagetool AppDir GemPlayer-0.3.0-x86_64.AppImage
+        }
+        
+        ls -la *.AppImage
+    
+    - name: Upload AppImage
+      uses: actions/upload-artifact@v4
+      with:
+        name: GemPlayer-AppImage
+        path: GemPlayer-*.AppImage
