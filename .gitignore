@@ -3,6 +3,9 @@ out/
 AppDir/
 *.AppImage
 squashfs-root/
+/linuxdeploy
+/linuxdeploy-plugin-qt
+/appimagetool
 cmake-build-*/
 *.log
 *.tmp

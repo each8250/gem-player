@@ -19,11 +19,13 @@ jobs:
         msystem: UCRT64
         update: true
         install: >-
-          mingw-w64-ucrt64-cmake
-          mingw-w64-ucrt64-ninja
-          mingw-w64-ucrt64-qt6-base
-          mingw-w64-ucrt64-qt6-declarative
-          mingw-w64-ucrt64-libmpv
+          mingw-w64-ucrt-x86_64-cmake
+          mingw-w64-ucrt-x86_64-ninja
+          mingw-w64-ucrt-x86_64-pkgconf
+          mingw-w64-ucrt-x86_64-qt6-base
+          mingw-w64-ucrt-x86_64-qt6-declarative
+          mingw-w64-ucrt-x86_64-mpv
+          mingw-w64-ucrt-x86_64-nsis
     
     - name: Build
       shell: msys2 {0}
@@ -32,13 +34,10 @@ jobs:
         cmake --build build --target deploy
         ls -la build/deploy/
     
-    - name: Install NSIS
-      run: choco install nsis -y --no-progress
-
     - name: Build NSIS Installer
       shell: msys2 {0}
       run: |
-        VERSION="$(grep -m1 'project(GemPlayer VERSION' ../../CMakeLists.txt | sed -E 's/.*VERSION ([0-9.]+).*/\1/')"
+        VERSION="$(grep -m1 'project(GemPlayer VERSION' CMakeLists.txt | sed -E 's/.*VERSION ([0-9.]+).*/\1/')"
         echo "Version: ${VERSION}"
         cd packaging/windows
         makensis -DGEMPLAYER_VERSION="${VERSION}" installer.nsi
@@ -71,23 +70,46 @@ jobs:
         VERSION="$(grep -m1 'project(GemPlayer VERSION' CMakeLists.txt | sed -E 's/.*VERSION ([0-9.]+).*/\1/')"
         echo "Version: ${VERSION}"
         
-        # Download linuxdeploy and appimagetool (not available via apt)
-        curl -sL -o linuxdeploy https://github.com/linuxdeploy/linuxdeploy/releases/download/continuous/linuxdeploy-x86_64.AppImage
-        chmod +x linuxdeploy
-        curl -sL -o appimagetool https://github.com/AppImage/AppImageKit/releases/download/continuous/appimagetool-x86_64.AppImage
-        chmod +x appimagetool
+        # Download linuxdeploy, qt plugin and appimagetool (not available via apt)
+        curl -fsSL -o linuxdeploy https://github.com/linuxdeploy/linuxdeploy/releases/download/continuous/linuxdeploy-x86_64.AppImage
+        curl -fsSL -o linuxdeploy-plugin-qt https://github.com/linuxdeploy/linuxdeploy-plugin-qt/releases/download/continuous/linuxdeploy-plugin-qt-x86_64.AppImage
+        curl -fsSL -o appimagetool https://github.com/AppImage/AppImageKit/releases/download/continuous/appimagetool-x86_64.AppImage
+        chmod +x linuxdeploy linuxdeploy-plugin-qt appimagetool
         
-        mkdir -p AppDir/usr/bin
+        mkdir -p AppDir/usr/bin AppDir/usr/share/applications \
+          AppDir/usr/share/icons/hicolor/256x256/apps
         cp build/GemPlayer AppDir/usr/bin/
-        cp packaging/io.github.each8250.GemPlayer.desktop AppDir/
-        cp packaging/icons/io.github.each8250.GemPlayer-256.png AppDir/io.github.each8250.GemPlayer.png
+        cp packaging/io.github.each8250.GemPlayer.desktop AppDir/usr/share/applications/
+        cp packaging/icons/io.github.each8250.GemPlayer-256.png \
+          AppDir/usr/share/icons/hicolor/256x256/apps/io.github.each8250.GemPlayer.png
         
-        # Build AppImage (exclude problematic fcitx5 plugin)
+        # linuxdeploy finds its plugins on PATH; APPIMAGE_EXTRACT_AND_RUN avoids
+        # FUSE (unavailable on CI runners) when executing AppImage tools.
+        export PATH="$PWD:$PATH"
+        export APPIMAGE_EXTRACT_AND_RUN=1
+        export NO_STRIP=1
+        QMAKE_BIN="$(command -v qmake6 || command -v qmake || true)"
+        if [ -n "$QMAKE_BIN" ]; then export QMAKE="$QMAKE_BIN"; fi
+        
+        # qmlimportscanner cannot resolve the app's own compiled QML module
+        # (GemPlayer); scan a copy without that self-import so linuxdeploy
+        # bundles the Qt Quick modules the app actually needs.
+        QML_SCAN_DIR="$(mktemp -d)"
+        cp qml/*.qml "$QML_SCAN_DIR/"
+        sed -i '/^import GemPlayer$/d' "$QML_SCAN_DIR"/*.qml
+        export QML_SOURCES_PATHS="$QML_SCAN_DIR"
+        
         ./linuxdeploy --appdir AppDir --plugin qt --output appimage --exclude-library="*fcitx5*" || {
           # Fallback: manual build
           rm -rf AppDir/usr/plugins/platforminputcontexts/libfcitx5*
+          ln -sf usr/bin/GemPlayer AppDir/AppRun
+          cp packaging/io.github.each8250.GemPlayer.desktop AppDir/
+          cp packaging/icons/io.github.each8250.GemPlayer-256.png AppDir/io.github.each8250.GemPlayer.png
           ./appimagetool AppDir "GemPlayer-${VERSION}-x86_64.AppImage"
         }
+        if [ -f GemPlayer-x86_64.AppImage ]; then
+          mv -f GemPlayer-x86_64.AppImage "GemPlayer-${VERSION}-x86_64.AppImage"
+        fi
         
         ls -la *.AppImage
     
